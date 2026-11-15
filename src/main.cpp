@@ -7,6 +7,7 @@
 volatile unsigned int encoder_count = 0;
 unsigned long last_encoder_time = 0;
 float rpm = 0.0;
+int motor_pwm_value = 0;
 
 void encoder_isr() {
   // Handle encoder interrupt
@@ -20,7 +21,7 @@ float analog_to_voltage(int analog_value) {
 
 float voltage_to_temperature(float voltage) {
   // Convert thermistor voltage to temperature (Celsius)
-  float resistance = (voltage / 12.0 * 10.8) / (1 - (voltage / 12.0));
+  float resistance = (voltage / 12.0 * 10.0) / (1 - (voltage / 12.0));
   return (3.3063 - resistance) / 0.04792; 
 }
 
@@ -50,6 +51,23 @@ void setup() {
 }
 
 void loop() {
+  if (Serial.available() > 0) {
+    String input = Serial.readStringUntil('\n');
+    input.trim();
+
+    bool valid_input = input.length() > 0;
+    for (unsigned int i = 0; valid_input && i < input.length(); i++) {
+      valid_input = isDigit(input[i]);
+    }
+
+    int requested_pwm = input.toInt();
+    if (valid_input && requested_pwm >= 0 && requested_pwm <= 255) {
+      motor_pwm_value = requested_pwm;
+    } else if (input.length() > 0) {
+      Serial.println("Enter a PWM value from 0 to 255.");
+    }
+  }
+
   // Read sensor values
   int wind_speed_analog = analogRead(WIND_SPEED_PIN);
   int thermistor_analog = analogRead(THERMISTOR_PIN);
@@ -71,7 +89,9 @@ void loop() {
   Serial.print(" V, Temperature: ");
   Serial.print(temperature);
   Serial.print(" C, RPM: ");
-  Serial.println(rpm);
+  Serial.print(rpm);
+  Serial.print(", Motor PWM: ");
+  Serial.println(motor_pwm_value);
 
-  analogWrite(MOTOR_PWM_PIN, 100); // Set motor speed (0-255)
+  analogWrite(MOTOR_PWM_PIN, motor_pwm_value); // Set motor speed (0-255)
 }
