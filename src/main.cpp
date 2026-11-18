@@ -2,7 +2,8 @@
 
 #include "pinout.h"
 
-#define ENCODER_PPR 24 // Pulses per revolution for the encoder
+#define ENCODER_PPR 50 // Pulses per revolution for the encoder
+#define SUPPLY_VOLTAGE 50.0 // Supply voltage for the motor
 
 volatile unsigned int encoder_count = 0;
 unsigned long last_encoder_time = 0;
@@ -37,6 +38,11 @@ float encoder_to_rpm(unsigned int count, unsigned long time_interval) {
   encoder_count = 0;
   last_encoder_time = millis();
   return rpm; // time_interval in milliseconds
+}
+
+float pwm_to_voltage(int pwm_value) {
+  // Convert PWM value (0-255) to voltage (0-5V)
+  return SUPPLY_VOLTAGE * (static_cast<float>(pwm_value) / 255.0);
 }
 
 void setup() {
@@ -84,14 +90,14 @@ void loop() {
   // Print values to serial monitor
   Serial.print("Wind Speed: ");
   Serial.print(wind_speed);
-  Serial.print(" m/s, Thermistor Voltage: ");
-  Serial.print(thermistor_voltage);
-  Serial.print(" V, Temperature: ");
+  Serial.print(" m/s, Temperature: ");
   Serial.print(temperature);
   Serial.print(" C, RPM: ");
   Serial.print(rpm);
   Serial.print(", Motor PWM: ");
-  Serial.println(motor_pwm_value);
+  Serial.print(motor_pwm_value);
+  Serial.print(", Vavg: ");
+  Serial.println(pwm_to_voltage(motor_pwm_value));
 
   analogWrite(MOTOR_PWM_PIN, motor_pwm_value); // Set motor speed (0-255)
 }
